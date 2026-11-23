@@ -580,7 +580,8 @@ a.tab-btn{text-decoration:none;display:flex;align-items:center;}
 /* TASK DETAIL */
 #task-detail-overlay{display:none;position:absolute;inset:0;background:rgba(15,23,42,.4);z-index:50;align-items:center;justify-content:center;}
 #task-detail-overlay.show{display:flex;}
-#task-detail-box{background:#fff;border-radius:13px;width:min(360px,92vw);max-height:min(560px,85dvh);display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(15,23,42,.22);overflow:hidden;animation:din .18s ease;}
+/* V3.9.4 (BR-20261122-201809-b678): desktop task detail 600 px wide (was 360, phone size) so subtasks read in full; phones keep the bottom sheet */
+#task-detail-box{background:#fff;border-radius:13px;width:min(600px,92vw);max-height:min(720px,85dvh);display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(15,23,42,.22);overflow:hidden;animation:din .18s ease;}
 @keyframes din{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
 #td-header{
   display:flex;align-items:center;gap:8px;
@@ -1069,7 +1070,7 @@ a.tab-btn{text-decoration:none;display:flex;align-items:center;}
           <div id="mx-unclassified-list"></div>
         </div>
       </div>
-      <div id="version-badge">V3.9.3 · 2026.11.16</div>
+      <div id="version-badge">V3.9.4 · 2026.11.23</div>
     </div>
   </div>
 </div>
@@ -1165,6 +1166,7 @@ a.tab-btn{text-decoration:none;display:flex;align-items:center;}
 </div>
 
 <script>
+// CHANGELOG V3.9.4 (2026-11-23): desktop: the task detail opens 600 px wide (was 360 px, phone size) and up to 720 px tall, so subtasks read in full; phones unchanged.
 // CHANGELOG V3.9.3 (2026-11-16): phones: report icon moved to the bottom-right corner (was over the "Sin clasificar" tasks and their ✕), lists end with room to scroll the last task clear of it; with the keyboard open the matrix shrinks so "Sin clasificar" and the task just added stay visible and scrollable (Android: page resizes above the keyboard).
 // CHANGELOG V3.9.2 (2026-11-11): report button on desktop is just the speech-bubble icon, opens into "¿Algo falla?" on hover (shared feedback.js v1.2).
 // CHANGELOG V3.9.1 (2026-11-09): report-a-problem button easier to see (indigo "¿Algo falla?" pill on desktop, 48 px indigo circle on phones; shared feedback.js).
