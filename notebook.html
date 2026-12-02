@@ -20,6 +20,8 @@ fix();addEventListener('resize',fix);addEventListener('orientationchange',functi
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&display=swap" rel="stylesheet"/>
 <!--
   CHANGELOG
+  Notebook v0.11.6 (2026-12-02): opening a note from the Inbox block in the sidebar now switches the middle list and the
+  sidebar highlight to the Inbox too; before, they stayed on the last folder you had selected.
   Notebook v0.11.5 (2026-11-16): corrector: a word missing its accent (or with the wrong one, or n for ñ) now gets the
   accented word first in the right-click suggestions ("musica" → "música"); before, it could be missing from the list.
   Notebook v0.11.4 (2026-11-14): a note whose first line was saved as loose text (seen on iPhone) no longer shows its
@@ -665,7 +667,7 @@ body.resizing{cursor:col-resize;user-select:none}
     <div id="inboxbox"></div>
     <div id="tree"></div>
     <div class="sfoot">
-    <div class="ver" id="ver">Notebook v0.11.5 · 2026.11.16</div>
+    <div class="ver" id="ver">Notebook v0.11.6 · 2026.12.02</div>
     <button class="fab" id="fab" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Nueva nota</button>
     </div>
   </aside>
@@ -2864,6 +2866,14 @@ function openNote(id){
   if(cur&&saveTimer){clearTimeout(saveTimer);saveTimer=null;save();} // flush pending edit of previous note
   const n=notes.find(x=>x.id===id);if(!n)return;
   cur={...n};$('panel').classList.remove('show');closeSlash();$('tagbox').classList.remove('adding');
+  // v0.11.6 (BR-20261201-102004-fb2e): a note opened from outside the folder on screen (e.g. from the Inbox block in the
+  // sidebar) takes the middle list and the sidebar highlight to its own folder, so you always see where the note lives.
+  // Search results stay as they are.
+  if(!query.trim()&&!folderView().some(x=>x.id===id)){
+    const home=n.folder_id||INBOX,f=folders.find(x=>x.id===home);
+    if(f&&f.parent_id&&collapsed.has(f.parent_id)){collapsed.delete(f.parent_id);try{localStorage.setItem('nb-collapsed',JSON.stringify([...collapsed]));}catch(e){}}
+    curFolder=home;renderTree();
+  }
   $('inl')?.querySelectorAll('li').forEach(x=>x.classList.toggle('on',x.dataset.id===id));
   const d=getDraft(id);
   loadDoc(docOf(n));
