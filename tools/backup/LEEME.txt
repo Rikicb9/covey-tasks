@@ -1,0 +1,29 @@
+COPIA DE SEGURIDAD DE COVEY (Notas + Covey Tasks)
+==================================================
+
+Qué hay en esta carpeta
+- notas/         Una página por nota, por carpetas. Se abren con doble clic en el navegador o en Word.
+                 En Google Drive: súbela y elige "Abrir con > Documentos de Google".
+- Todas las notas.docx / .html
+                 Todas las notas en un solo documento, para Word o Google Docs (súbelo a Drive y ábrelo con Documentos).
+- tareas/        Tus listas de tareas (Tareas Covey.docx / .html).
+- imagenes/      Las imágenes originales de las notas.
+- datos/         Los datos tal cual están en la app (JSON). Es lo que usa restaurar.py.
+- restaurar.py   Vuelve a meter la copia en la app.
+
+Cómo volver a meter la copia en la app
+1. Instala Python 3 si no lo tienes (python.org).
+2. Abre una terminal en esta carpeta y ejecuta:   python3 restaurar.py --simular
+   (enseña qué falta en la app sin cambiar nada). Luego:   python3 restaurar.py
+3. Te pide el email y la contraseña con los que entras en la app.
+   Solo añade lo que falta: no sobrescribe ni borra nada.
+   Las versiones antiguas de cada nota (historial) no se restauran; las notas sí, en su última versión.
+
+Proyecto de Supabase nuevo (si el antiguo ya no se puede recuperar)
+- Crea el proyecto, ejecuta las migraciones de la app (tablas, políticas y el bucket note-images),
+  cambia SB_URL y SB_ANON en index.html y notebook.html, y luego:
+  python3 restaurar.py --url https://<nuevo>.supabase.co --anon <clave anon nueva>
+
+Privacidad
+- Esta carpeta NO está cifrada: contiene tus notas en claro. Bórrala cuando termines
+  y guarda solo el archivo .7z cifrado.

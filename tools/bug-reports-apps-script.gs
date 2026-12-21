@@ -1,5 +1,9 @@
 /**
- * Covey bug reports: receiver (Google Apps Script web app).
+ * Covey bug reports + weekly backups: receiver (Google Apps Script web app).
+ * Backups: the weekly GitHub workflow sends the encrypted .7z here (action "backup"); it is saved in the
+ * "Covey backups" folder and only the newest KEEP_BACKUPS are kept. Needs the script property BACKUP_TOKEN
+ * (same value as the GitHub secret BACKUP_UPLOAD_TOKEN). After pasting a new version of this file:
+ * Deploy → Manage deployments → ✏️ → Version: New version → Deploy (the URL stays the same).
  * Receives the reports sent by the 🐞 button in Covey Tasks and Notas, saves each one as a row
  * in the "Covey bug reports" sheet, and saves its screenshots in the "Covey bug screenshots" folder.
  *
@@ -18,6 +22,8 @@
  */
 const SHEET_ID = '1_uUjynPkHDXGKOhttuFBPxj4IyE4KbYV1M2n3pcs8R0';
 const FOLDER_ID = '1l3wnBM0NB9T-WMfgTQcT5vkSjhUa1SEL';
+const BACKUP_FOLDER_ID = '1l1frIPSw8dHl8-8eq3Sdandpqi0wHzBg';
+const KEEP_BACKUPS = 12, MAX_BACKUP_BYTES = 35 * 1024 * 1024;
 const SUPABASE_URL = 'https://erosmwvmalyogiptuywm.supabase.co';
 const MAX_SHOTS = 3, MAX_SHOT_BYTES = 3 * 1024 * 1024, MAX_TEXT = 5000;
 const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
@@ -25,6 +31,7 @@ const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'we
 function doPost(e) {
   try {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (d.action === 'backup') return saveBackup_(d);
     const user = checkLogin_(d.token);
     if (!user) return out_({ ok: false, error: 'auth' });
 
@@ -61,6 +68,32 @@ function doPost(e) {
   } catch (err) {
     return out_({ ok: false, error: 'server' });
   }
+}
+
+function saveBackup_(d) {
+  const want = PropertiesService.getScriptProperties().getProperty('BACKUP_TOKEN') || '';
+  const got = String(d.token || '');
+  if (want.length < 24 || got.length !== want.length) return out_({ ok: false, error: 'auth' });
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  if (diff) return out_({ ok: false, error: 'auth' });
+  const name = String(d.name || '');
+  if (!/^covey-backup-\d{4}-\d{2}-\d{2}\.7z$/.test(name)) return out_({ ok: false, error: 'name' });
+  const bytes = Utilities.base64Decode(String(d.data || ''));
+  // 7z signature: 37 7A BC AF 27 1C (only encrypted archives are expected here)
+  const sig = [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C];
+  if (bytes.length < 32 || sig.some(function (b, i) { return (bytes[i] & 0xFF) !== b; })) return out_({ ok: false, error: 'format' });
+  if (bytes.length > MAX_BACKUP_BYTES) return out_({ ok: false, error: 'too-big' });
+  const folder = DriveApp.getFolderById(BACKUP_FOLDER_ID);
+  const same = folder.getFilesByName(name);
+  while (same.hasNext()) same.next().setTrashed(true); // a re-run on the same day replaces that day's copy
+  const f = folder.createFile(Utilities.newBlob(bytes, 'application/x-7z-compressed', name));
+  const all = [];
+  const it = folder.getFiles();
+  while (it.hasNext()) { const x = it.next(); if (/^covey-backup-.*\.7z$/.test(x.getName())) all.push(x); }
+  all.sort(function (a, b) { return b.getName() < a.getName() ? -1 : 1; }); // newest first (dates in the name)
+  all.slice(KEEP_BACKUPS).forEach(function (x) { x.setTrashed(true); });
+  return out_({ ok: true, name: f.getName(), kept: Math.min(all.length, KEEP_BACKUPS) });
 }
 
 function doGet() { return out_({ ok: true, service: 'covey-bug-reports' }); }
