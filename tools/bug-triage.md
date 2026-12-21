@@ -33,3 +33,11 @@ This is the procedure the daily scheduled task follows. Ricard has the final say
 ## Rules
 - Never put note content or screenshot text in commits, logs or telemetry. Quote only what is needed to describe the bug.
 - If the Google Sheets connector isn't available, stop and tell Ricard. Do not guess the rows from a partial read.
+
+## Backup health (every run, before the reports)
+Check the GitHub Actions workflows "Supabase keep-alive" and "Weekly backup" with
+`gh run list --workflow <file> -L 3` and `gh workflow list --all`:
+- If either workflow is disabled, re-enable it with `gh workflow enable <file>` and say so.
+- If the last keep-alive run failed, or the last weekly backup failed or is more than 8 days old, put it first in the message to Ricard.
+  - Say what failed (from `gh run view --log-failed`) and what he must do, for example "Supabase is paused: restore it in the dashboard".
+- If everything is fine, add one line: "Copias: OK (última <date>)".
