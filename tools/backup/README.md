@@ -5,7 +5,7 @@ There are two protections, both run by GitHub Actions in this repo.
 | Workflow | When | What |
 |---|---|---|
 | `supabase-keepalive.yml` | every day, 06:17 UTC | A tiny database query so the Supabase Free project is never paused for inactivity. If Supabase doesn't answer, the run fails and GitHub emails you. |
-| `backup.yml` | Sundays, 03:23 UTC (or "Run workflow" by hand) | Exports notes, folders, note history, tasks and note images. It builds a copy you can read in Word or Google Docs and restore into the app, encrypts it as `.7z` (AES-256, file names hidden too), and saves it in Google Drive › "Covey backups". The newest 12 copies are kept. |
+| `backup.yml` | Sundays, 03:23 UTC (or "Run workflow" by hand) | Exports notes, folders, note history, tasks and note images. It builds a copy you can read in Word or Google Docs and restore into the app, encrypts it as `.7z` (AES-256, file names hidden too), and saves it in Google Drive › "Covey backups". Only the 2 newest copies are kept: when the 3rd is saved, the oldest is deleted for good (not left in the trash). |
 
 The readable copy only exists inside the run; only the encrypted file leaves it. The repo is public, but the secrets below are not.
 
@@ -23,6 +23,7 @@ The readable copy only exists inside the run; only the encrypted file leaves it.
    - `BACKUP_ARCHIVE_PASSWORD` and `BACKUP_UPLOAD_TOKEN` (step 2)
 4. **Apps Script (Google Drive receiver).**
    - Open the "Covey bug reports" sheet → Extensions → Apps Script, replace the code with `tools/bug-reports-apps-script.gs`, and save.
+   - In the editor's left bar, Services (+) → **Drive API** → Add. This lets old copies be deleted for good; without it they go to the trash and still use space for 30 days.
    - In Project Settings → Script properties, add `BACKUP_TOKEN` = the same value as `BACKUP_UPLOAD_TOKEN`.
    - Go to Deploy → Manage deployments → ✏️ → Version: **New version** → Deploy. The URL stays the same, so bug reports keep working.
 5. **First run.** Go to Actions → Weekly backup → Run workflow. It should end green and leave a `covey-backup-YYYY-MM-DD.7z` in Drive › Covey backups.
