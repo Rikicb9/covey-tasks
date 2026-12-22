@@ -1,4 +1,4 @@
-# Weekly encrypted backup of Notas + Covey Tasks → Google Drive ("Covey backups").
+# Weekly encrypted backup of Notas + Covey Tasks → Google Drive ("Covey backups", newest 2 kept).
 # The plain copy only exists inside this run; only the encrypted .7z leaves it. See tools/backup/README.md.
 name: Weekly backup
 on:

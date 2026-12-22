@@ -1,7 +1,8 @@
 /**
  * Covey bug reports + weekly backups: receiver (Google Apps Script web app).
  * Backups: the weekly GitHub workflow sends the encrypted .7z here (action "backup"); it is saved in the
- * "Covey backups" folder and only the newest KEEP_BACKUPS are kept. Needs the script property BACKUP_TOKEN
+ * "Covey backups" folder and only the newest KEEP_BACKUPS (2) are kept; older ones are deleted for good.
+ * For that, add the advanced service once: Services (+) → Drive API → Add. Needs the script property BACKUP_TOKEN
  * (same value as the GitHub secret BACKUP_UPLOAD_TOKEN). After pasting a new version of this file:
  * Deploy → Manage deployments → ✏️ → Version: New version → Deploy (the URL stays the same).
  * Receives the reports sent by the 🐞 button in Covey Tasks and Notas, saves each one as a row
@@ -23,7 +24,7 @@
 const SHEET_ID = '1_uUjynPkHDXGKOhttuFBPxj4IyE4KbYV1M2n3pcs8R0';
 const FOLDER_ID = '1l3wnBM0NB9T-WMfgTQcT5vkSjhUa1SEL';
 const BACKUP_FOLDER_ID = '1l1frIPSw8dHl8-8eq3Sdandpqi0wHzBg';
-const KEEP_BACKUPS = 12, MAX_BACKUP_BYTES = 35 * 1024 * 1024;
+const KEEP_BACKUPS = 2, MAX_BACKUP_BYTES = 35 * 1024 * 1024;
 const SUPABASE_URL = 'https://erosmwvmalyogiptuywm.supabase.co';
 const MAX_SHOTS = 3, MAX_SHOT_BYTES = 3 * 1024 * 1024, MAX_TEXT = 5000;
 const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
@@ -86,14 +87,21 @@ function saveBackup_(d) {
   if (bytes.length > MAX_BACKUP_BYTES) return out_({ ok: false, error: 'too-big' });
   const folder = DriveApp.getFolderById(BACKUP_FOLDER_ID);
   const same = folder.getFilesByName(name);
-  while (same.hasNext()) same.next().setTrashed(true); // a re-run on the same day replaces that day's copy
+  const old = []; while (same.hasNext()) old.push(same.next()); // a re-run on the same day replaces that day's copy
   const f = folder.createFile(Utilities.newBlob(bytes, 'application/x-7z-compressed', name));
+  old.forEach(removeForGood_);
   const all = [];
   const it = folder.getFiles();
   while (it.hasNext()) { const x = it.next(); if (/^covey-backup-.*\.7z$/.test(x.getName())) all.push(x); }
   all.sort(function (a, b) { return b.getName() < a.getName() ? -1 : 1; }); // newest first (dates in the name)
-  all.slice(KEEP_BACKUPS).forEach(function (x) { x.setTrashed(true); });
+  all.slice(KEEP_BACKUPS).forEach(removeForGood_); // only after the new copy is saved: never fewer than 2
   return out_({ ok: true, name: f.getName(), kept: Math.min(all.length, KEEP_BACKUPS) });
+}
+
+// Deletes for good, so old copies don't keep using Drive space from the trash (needs the "Drive API" advanced service;
+// without it the file goes to the trash and Google empties it after 30 days).
+function removeForGood_(file) {
+  try { Drive.Files.remove(file.getId()); } catch (e) { file.setTrashed(true); }
 }
 
 function doGet() { return out_({ ok: true, service: 'covey-bug-reports' }); }
